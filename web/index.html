@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mise — Weekly Meal Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Mise</h1>
+    <p class="tagline">Mise en place for your week.</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="meal-plan">Meal Plan</button>
+    <button class="tab-btn" data-tab="shopping">Shopping List</button>
+  </nav>
+
+  <main>
+    <!-- Meal Plan Tab -->
+    <section id="tab-meal-plan" class="tab-panel active">
+      <div class="meals-section">
+        <div class="week-nav">
+          <button class="btn-week-nav" data-week-offset="-1" aria-label="Previous week">&larr;</button>
+          <h2 id="week-label">This Week</h2>
+          <button class="btn-week-nav" data-week-offset="1" aria-label="Next week">&rarr;</button>
+          <button id="btn-today" class="btn-today" style="display:none">Today</button>
+          <button id="btn-repeat-week" class="btn-repeat-week" title="Copies last week&#x2019;s meals into the current week. Available when the previous week has meals.">Repeat Last Week</button>
+        </div>
+        <div id="meals-container">
+          <p class="empty-state">No meals planned yet. Tap the + button to get started!</p>
+        </div>
+      </div>
+
+      <!-- FAB (floating action button) -->
+      <button id="fab-add-meal" class="fab" aria-label="Add a meal">+</button>
+
+      <!-- Modal overlay for add/edit meal -->
+      <div id="meal-modal" class="modal-overlay" style="display:none">
+        <div class="modal">
+          <div class="modal-header">
+            <h3 id="modal-title">Add a Meal</h3>
+            <button id="btn-close-modal" class="btn-close-modal" aria-label="Close">&times;</button>
+          </div>
+          <form id="meal-form" class="meal-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="meal-name">Meal name</label>
+                <input type="text" id="meal-name" name="name" placeholder="e.g. Spaghetti Bolognese" required list="meal-name-suggestions" autocomplete="off" />
+                <datalist id="meal-name-suggestions"></datalist>
+              </div>
+              <div class="field">
+                <label for="meal-day">Day</label>
+                <select id="meal-day" name="day" required>
+                  <option value="">— select —</option>
+                  <option value="mon">Monday</option>
+                  <option value="tue">Tuesday</option>
+                  <option value="wed">Wednesday</option>
+                  <option value="thu">Thursday</option>
+                  <option value="fri">Friday</option>
+                  <option value="sat">Saturday</option>
+                  <option value="sun">Sunday</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="meal-type">Meal type</label>
+                <select id="meal-type" name="meal_type" required>
+                  <option value="">— select —</option>
+                  <option value="breakfast">Breakfast</option>
+                  <option value="lunch">Lunch</option>
+                  <option value="dinner">Dinner</option>
+                  <option value="snack">Snack</option>
+                </select>
+              </div>
+              <div class="field full-width">
+                <label for="meal-ingredients">Ingredients <span class="hint">(optional, comma-separated — quantities OK)</span></label>
+                <textarea id="meal-ingredients" name="ingredients" rows="2" placeholder="e.g. 2 cups rice, 500g chicken, tomatoes, garlic"></textarea>
+              </div>
+              <div class="field full-width">
+                <label for="meal-image-url">Image URL <span class="hint">(optional)</span></label>
+                <input type="url" id="meal-image-url" name="image_url" placeholder="e.g. https://images.unsplash.com/photo-..." />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Add Meal</button>
+              <button type="button" id="btn-cancel-edit" class="btn-cancel" style="display:none">Cancel</button>
+              <label class="keep-adding-label" id="keep-adding-wrapper" title="Keep the form open to add multiple meals in a row">
+                <input type="checkbox" id="keep-adding" />
+                Keep adding
+              </label>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Bulk import (stays as details toggle below the cards) -->
+      <details id="bulk-meal-details" class="add-meal-details bulk-meal-details">
+        <summary class="btn-add-meal-toggle" role="button" aria-expanded="false">Import Meals</summary>
+        <div class="bulk-meal-form">
+          <p class="section-desc">Paste one meal per line: <code>Day, Type, Name, Ingredients</code></p>
+          <p class="section-desc">Example: <code>Mon, Dinner, Tacos, tortillas, beef, salsa</code></p>
+          <textarea id="bulk-input" rows="6" placeholder="Mon, Breakfast, Oatmeal, oats, milk, honey
+Tue, Lunch, Salad, lettuce, tomato, chicken
+Wed, Dinner, Pasta, spaghetti, tomato sauce, garlic"></textarea>
+          <div id="bulk-errors" class="bulk-errors" style="display:none"></div>
+          <button type="button" id="btn-bulk-add" class="btn-primary">Import All</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- Shopping List Tab -->
+    <section id="tab-shopping" class="tab-panel">
+      <div class="shopping-section">
+        <div class="shopping-header">
+          <h2>Shopping List</h2>
+          <span id="shopping-week-label" class="shopping-week-label"></span>
+          <div class="shopping-actions">
+            <button class="btn-copy-list">Copy to clipboard</button>
+            <button class="btn-clear-checked">Uncheck all</button>
+          </div>
+        </div>
+        <p class="section-desc">Auto-generated from your planned meals.</p>
+        <p id="shopping-count" class="shopping-count" style="display:none"></p>
+        <ul id="shopping-list">
+          <li class="empty-state">No items yet. Plan some meals first!</li>
+        </ul>
+
+        <h3 class="extras-heading">Extra Items</h3>
+        <p class="section-desc">Items not tied to a meal (household supplies, pantry staples, etc.)</p>
+        <form id="extra-form" class="extra-form">
+          <input type="text" id="extra-name" name="name" placeholder="e.g. Paper towels" required />
+          <button type="submit" class="btn-primary">Add</button>
+        </form>
+        <ul id="extras-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirm dialog (replaces native confirm()) -->
+  <div id="confirm-overlay" class="confirm-overlay" style="display:none">
+    <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-msg">
+      <p id="confirm-msg" class="confirm-msg"></p>
+      <div class="confirm-actions">
+        <button id="confirm-cancel" class="btn-cancel">Cancel</button>
+        <button id="confirm-ok" class="btn-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

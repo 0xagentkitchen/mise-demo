@@ -1,0 +1,130 @@
+project:
+  name: "mise-web"
+  description: "Minimal weekly meal planner and grocery list web app"
+  language: "python"
+
+repo:
+  base_branch: "main"
+  pr_target: "main"
+  iteration_branch_prefix: "kitchen/iter"
+
+paths:
+  reports: "docs/internal/reports"
+  loop_state: "docs/internal/loop-state.md"
+  patterns: "memory/codebase-patterns.md"
+  logs: ".kitchenloop/logs"
+  scenarios: "scenarios/incubating"
+  worktree_prefix: ".claude/worktrees"
+  execute_worktree: ".claude/worktrees/kitchenloop"
+  uat_runs: ".kitchenloop/uat-runs"
+  uat_cards: ".kitchenloop/uat-cards"
+  metrics: ".kitchenloop/metrics.json"
+  coverage_matrix: ".kitchenloop/coverage-matrix.yaml"
+  blocked_combos: ".kitchenloop/blocked-combos.yaml"
+
+spec:
+  docs:
+    - "README.md"
+    - "CLAUDE.md"
+  dimensions:
+    feature: [meal-plan, shopping-list, recipe-crud, ingredient-search, pantry-track]
+    scenario: [happy-path, empty-state, duplicate-names, invalid-input]
+    surface: [api, ui]
+  blocked:
+    - [recipe-crud, ui]          # recipes not in PoC UI
+    - [pantry-track, ui]         # pantry not in PoC
+    - [ingredient-search, ui]    # search not in PoC
+
+ui_tests:
+  base_url: http://localhost:8000
+  screenshot_dir: .kitchenloop/ui-test-screenshots
+  screenshot_retention: 20        # keep screenshots from last N iterations only
+  flows:
+    - id: plan-week
+      entry: /
+      goal: Add 3 meals for the week, verify they appear in the week view
+      checkpoints: [form renders, meal saved, meals visible in plan]
+    - id: shopping-list
+      entry: /#shopping
+      goal: View shopping list auto-generated from planned meals
+      checkpoints: [list not empty, ingredients from meals present, no duplicates]
+    - id: add-edit-delete-meal
+      entry: /
+      goal: Add a meal, edit its name, then delete it
+      checkpoints: [meal appears after add, edit saves correctly, meal gone after delete]
+    - id: empty-states
+      entry: /
+      goal: Verify all pages render on fresh install
+      checkpoints: [no JS errors, empty state messages shown, forms accessible]
+
+verification:
+  oracle:
+    type: "deterministic"
+    full_command: "make test"
+    quick_command: "make smoke"
+    lint_command: "make lint"
+    security_command: ""
+  preflight_env_vars: []
+  stop_conditions:
+    pass_rate_floor: 0.95
+    max_consecutive_failures: 3
+    test_count_decline_iters: 3
+  skip_policy:
+    ideate_fail: "continue"
+    execute_fail: "continue"
+    regress_fail: "pause"
+  merge_gates: []  # no CI configured — auto-merge immediately after tests pass
+
+pr_manager:
+  require_ci: false            # mise has no CI — merge immediately once tests pass locally
+
+ticketing:
+  provider: "github"
+  github:
+    labels:
+      bug: "bug"
+      feature: "enhancement"
+      improvement: "improvement"
+      exploration: "exploration"
+    state_labels:
+      todo: "kitchenloop:todo"
+      in_progress: "kitchenloop:in-progress"
+      in_review: "kitchenloop:in-review"
+      done: "kitchenloop:done"
+
+quality:
+  bar_file: "docs/internal/quality-bar.md"
+
+runtime:
+  timeouts:
+    ideate: 2700
+    triage: 1200
+    execute: 3600
+    polish: 5400
+    regress: 9000
+    backlog: 900
+  backlog_interval: 3
+  review_interval: 3
+  polish_max_prs: 4
+  drain_threshold: 25
+  drain_exit_threshold: 5
+  max_no_work_loops: 3
+  max_drain_entries: 3
+  force_ideate_interval: 10
+  ticket_drought_threshold: 5
+  starve_backlog_threshold: 3
+  state_dir: ".kitchenloop/state"
+  ui_iterations: 10              # UI-driven iterations before cycling to standard mode
+
+modes:
+  default:
+    ideate_prompt: "prompts/ideate.md"
+  backtest:
+    ideate_prompt: "prompts/ideate-backtest.md"
+    description: "Exercise your testing pipeline"
+  exploration:
+    ideate_prompt: "prompts/ideate-exploration.md"
+    description: "Explore coverage gaps"
+  ui:
+    ideate_prompt: "prompts/ideate-ui.md"
+    description: "UI-driven loop: one browser flow per iteration, finds bugs early"
